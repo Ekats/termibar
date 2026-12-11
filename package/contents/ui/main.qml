@@ -340,7 +340,9 @@ PlasmoidItem {
         readonly property int bottomBorder: root.decoration ? root.decoration.bottomBorderSize : 0
         readonly property bool framed: root.decoration !== null
         readonly property bool transparent: Plasmoid.configuration.transparentBackground
-        readonly property bool tinted: transparent && framed
+        // Without the plugin there is no border size to draw our own frame
+        // around, so Plasma's stays.
+        readonly property bool ownFrame: framed
 
         leftPadding: framed ? sideBorder - windowLeftPadding : 0
         rightPadding: framed ? sideBorder - windowRightPadding : 0
@@ -354,27 +356,32 @@ PlasmoidItem {
         property bool terminalBlur: false
         onTerminalBlurChanged: applyWindowEffects()
 
-        // With the popup background hidden, everything around the terminal
-        // (border strips and the tab header) is a rounded, outlined frame in
-        // the theme's background colour at the terminal's opacity, so the popup
-        // reads as one surface. Never painted under the terminal, which would
-        // blend its translucency twice. The negative insets stretch the
-        // background over the whole popup window.
+        // Plasma's own popup background is always hidden, and everything around
+        // the terminal (border strips and the tab header) is a rounded,
+        // outlined frame of ours in the theme's background colour: opaque, or
+        // at the terminal's opacity with a transparent popup, so the popup
+        // reads as one surface. Our own because the terminal is a separate
+        // surface with square corners that cannot be clipped: its corner has
+        // to sit inside the frame's curve, which only holds for our radius
+        // (Kirigami.Units.cornerRadius), not Plasma's larger one. Never painted
+        // under the terminal, which would blend its translucency twice. The
+        // negative insets stretch the background over the whole popup window.
         leftInset: -windowLeftPadding
         rightInset: -windowRightPadding
         topInset: -windowTopPadding
         bottomInset: -windowBottomPadding
         background: Item {
             id: frameTint
-            visible: popupRoot.tinted
+            visible: popupRoot.ownFrame
 
             readonly property real termLeft: popupRoot.windowLeftPadding + popupRoot.contentItem.x
             readonly property real termTop: popupRoot.windowTopPadding + popupRoot.contentItem.y
             readonly property real termRight: termLeft + popupRoot.contentItem.width
             readonly property real termBottom: termTop + popupRoot.contentItem.height
 
-            // The terminal's own opacity; opaque until the first session reports.
-            readonly property real frameAlpha: popupRoot.terminalBackground.a > 0 ? popupRoot.terminalBackground.a : 1
+            // The terminal's own opacity with a transparent popup (opaque until
+            // the first session reports), else fully opaque.
+            readonly property real frameAlpha: popupRoot.transparent && popupRoot.terminalBackground.a > 0 ? popupRoot.terminalBackground.a : 1
             readonly property color frameColor: Qt.alpha(Kirigami.Theme.backgroundColor, frameAlpha)
             readonly property color lineColor: Qt.alpha(Kirigami.ColorUtils.linearInterpolation(
                 Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.2), frameAlpha)
@@ -425,8 +432,9 @@ PlasmoidItem {
 
         // Plasma offers no way to turn the popup background off, so hide its
         // DialogBackground item (an unexported child of the window's contentItem)
-        // to let a translucent terminal show the desktop. Relies on a Plasma
-        // internal: if the item is not found the popup simply stays opaque.
+        // in favour of our own frame (see frameTint). Relies on a Plasma
+        // internal: if the item is not found Plasma's frame simply stays,
+        // opaque.
         // backgroundHints must not be assigned here — that would replace a
         // binding in Plasma's CompactApplet.qml.
         function applyBackgroundSetting() {
@@ -436,7 +444,7 @@ PlasmoidItem {
             let kids = win.contentItem.children;
             for (let i = 0; i < kids.length; i++) {
                 if (String(kids[i]).indexOf("DialogBackground") !== -1) {
-                    kids[i].visible = !Plasmoid.configuration.transparentBackground;
+                    kids[i].visible = !popupRoot.ownFrame;
                     dialogBackground = kids[i];
                     return;
                 }
@@ -544,7 +552,7 @@ PlasmoidItem {
             rightPadding: popupRoot.framed ? popupRoot.sideBorder - popupRoot.windowRightPadding : 0
             topPadding: popupRoot.framed ? popupRoot.sideBorder - popupRoot.windowTopPadding : 0
             // frameTint paints this area instead.
-            background.opacity: popupRoot.tinted ? 0 : 1
+            background.opacity: popupRoot.ownFrame ? 0 : 1
 
             // TabButton's own contentItem must stay in place (its internals
             // reach into contentItem.label) and it must sit in a TabBar (its
