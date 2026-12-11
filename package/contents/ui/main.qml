@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
@@ -345,10 +346,11 @@ PlasmoidItem {
         property color terminalBackground: "transparent"
 
         // With the popup background hidden, everything around the terminal
-        // (border strips and the tab header) gets the terminal's own background
-        // so the popup reads as one surface. Never painted under the terminal,
-        // which would blend its translucency twice. The negative insets stretch
-        // the background over the whole popup window.
+        // (border strips and the tab header) is a rounded, outlined frame in
+        // the theme's background colour at the terminal's opacity, so the popup
+        // reads as one surface. Never painted under the terminal, which would
+        // blend its translucency twice. The negative insets stretch the
+        // background over the whole popup window.
         leftInset: -windowLeftPadding
         rightInset: -windowRightPadding
         topInset: -windowTopPadding
@@ -362,37 +364,44 @@ PlasmoidItem {
             readonly property real termRight: termLeft + popupRoot.contentItem.width
             readonly property real termBottom: termTop + popupRoot.contentItem.height
 
-            // Unthemed header colours for the heading's text colour binding.
-            // Must sit in the window's item tree to get a theme at all.
-            Item {
-                id: headerThemeReference
-                Kirigami.Theme.colorSet: Kirigami.Theme.Header
-                Kirigami.Theme.inherit: false
-            }
+            // The terminal's own opacity; opaque until the first session reports.
+            readonly property real frameAlpha: popupRoot.terminalBackground.a > 0 ? popupRoot.terminalBackground.a : 1
+            readonly property color frameColor: Qt.alpha(Kirigami.Theme.backgroundColor, frameAlpha)
+            readonly property color lineColor: Qt.alpha(Kirigami.ColorUtils.linearInterpolation(
+                Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.2), frameAlpha)
 
-            Rectangle { // top, including the header
-                color: popupRoot.terminalBackground
-                width: parent.width
-                height: frameTint.termTop
-            }
-            Rectangle {
-                color: popupRoot.terminalBackground
-                y: frameTint.termBottom
-                width: parent.width
-                height: parent.height - frameTint.termBottom
-            }
-            Rectangle {
-                color: popupRoot.terminalBackground
-                y: frameTint.termTop
-                width: frameTint.termLeft
-                height: frameTint.termBottom - frameTint.termTop
-            }
-            Rectangle {
-                color: popupRoot.terminalBackground
-                x: frameTint.termRight
-                y: frameTint.termTop
-                width: parent.width - frameTint.termRight
-                height: frameTint.termBottom - frameTint.termTop
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath { // frame, with a hole where the terminal is
+                    fillColor: frameTint.frameColor
+                    strokeColor: "transparent"
+                    fillRule: ShapePath.OddEvenFill
+                    PathRectangle {
+                        width: frameTint.width
+                        height: frameTint.height
+                        radius: Kirigami.Units.cornerRadius
+                    }
+                    PathRectangle {
+                        x: frameTint.termLeft
+                        y: frameTint.termTop
+                        width: frameTint.termRight - frameTint.termLeft
+                        height: frameTint.termBottom - frameTint.termTop
+                    }
+                }
+                ShapePath { // 1px outline of the outer edge
+                    fillColor: "transparent"
+                    strokeColor: frameTint.lineColor
+                    strokeWidth: 1
+                    PathRectangle {
+                        x: 0.5
+                        y: 0.5
+                        width: frameTint.width - 1
+                        height: frameTint.height - 1
+                        radius: Kirigami.Units.cornerRadius - 0.5
+                    }
+                }
             }
         }
 
@@ -483,17 +492,6 @@ PlasmoidItem {
             topPadding: popupRoot.framed ? popupRoot.sideBorder - popupRoot.windowTopPadding : 0
             // frameTint paints this area instead.
             background.opacity: popupRoot.tinted ? 0 : 1
-
-            // On frameTint the theme's header text colour may not read, so
-            // follow the tint's lightness. Kirigami does not drop a custom
-            // colour that is later assigned undefined, so the plain header
-            // colour comes from a reference item (see frameTint).
-            Kirigami.Theme.textColor: {
-                if (!popupRoot.tinted)
-                    return headerThemeReference.Kirigami.Theme.textColor;
-                const c = popupRoot.terminalBackground;
-                return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b < 0.5 ? "#fcfcfc" : "#232629";
-            }
 
             // TabButton's own contentItem must stay in place (its internals
             // reach into contentItem.label) and it must sit in a TabBar (its
