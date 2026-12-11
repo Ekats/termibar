@@ -400,6 +400,8 @@ PlasmoidItem {
                         width: frameTint.width
                         height: frameTint.height
                         radius: Kirigami.Units.cornerRadius
+                        bottomLeftRadius: 0
+                        bottomRightRadius: 0
                     }
                     PathRectangle {
                         x: frameTint.termLeft
@@ -418,6 +420,8 @@ PlasmoidItem {
                         width: frameTint.width - 1
                         height: frameTint.height - 1
                         radius: Kirigami.Units.cornerRadius - 0.5
+                        bottomLeftRadius: 0
+                        bottomRightRadius: 0
                     }
                 }
             }
