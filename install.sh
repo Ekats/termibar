@@ -4,7 +4,16 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PLUGIN_DIR="$SCRIPT_DIR/plugin"
 PACKAGE_DIR="$SCRIPT_DIR/package"
-QML_DEST="$(qtpaths6 --query QT_INSTALL_QML)/org/termibar"
+# Distros name and place qtpaths differently (Arch keeps it out of PATH)
+QTPATHS=""
+for c in qtpaths6 qtpaths-qt6 /usr/lib/qt6/bin/qtpaths6 /usr/lib64/qt6/bin/qtpaths6; do
+    if command -v "$c" >/dev/null 2>&1; then QTPATHS="$c"; break; fi
+done
+if [ -z "$QTPATHS" ]; then
+    echo "error: qtpaths6 not found — install the Qt 6 base package (qt6-base / qt6-qtbase-devel)" >&2
+    exit 1
+fi
+QML_DEST="$("$QTPATHS" --query QT_INSTALL_QML)/org/termibar"
 PLASMOID_ID="com.github.ekats.termibar"
 
 echo "==> Building plugin..."
@@ -14,9 +23,11 @@ cmake --build build --parallel
 
 echo "==> Installing QML plugin (needs sudo)..."
 sudo mkdir -p "$QML_DEST"
-sudo cp build/org/termibar/libtermibarplugin.so "$QML_DEST/"
-sudo cp build/org/termibar/qmldir "$QML_DEST/"
-sudo cp build/org/termibar/termibarplugin.qmltypes "$QML_DEST/"
+# install unlinks before writing; cp would overwrite the .so in place under a
+# running plasmashell that has it mapped, crashing it with SIGBUS
+sudo install -m644 build/org/termibar/libtermibarplugin.so "$QML_DEST/"
+sudo install -m644 build/org/termibar/qmldir "$QML_DEST/"
+sudo install -m644 build/org/termibar/termibarplugin.qmltypes "$QML_DEST/"
 
 echo "==> Installing plasmoid..."
 rm -rf "$HOME/.local/share/plasma/plasmoids/$PLASMOID_ID"
