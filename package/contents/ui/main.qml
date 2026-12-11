@@ -668,10 +668,8 @@ PlasmoidItem {
                                 case root.stateRunning:
                                 case root.stateBackgrounded:
                                     return Kirigami.Theme.positiveTextColor;
-                                case root.stateExited:
-                                    return Kirigami.Theme.negativeTextColor;
                                 default:
-                                    return Kirigami.Theme.disabledTextColor;
+                                    return Kirigami.Theme.negativeTextColor;
                                 }
                             }
                         }
