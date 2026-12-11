@@ -343,6 +343,8 @@ PlasmoidItem {
         // Without the plugin there is no border size to draw our own frame
         // around, so Plasma's stays.
         readonly property bool ownFrame: framed
+        // A preloaded popup can exist before the plugin proxy does.
+        onOwnFrameChanged: applyBackgroundSetting()
 
         leftPadding: framed ? sideBorder - windowLeftPadding : 0
         rightPadding: framed ? sideBorder - windowRightPadding : 0
