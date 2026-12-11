@@ -343,6 +343,13 @@ PlasmoidItem {
         // Without the plugin there is no border size to draw our own frame
         // around, so Plasma's stays.
         readonly property bool ownFrame: framed
+        // The frame takes the terminal's background colour (theme colour until
+        // a session reports one); text on it follows its lightness.
+        readonly property color frameBase: terminalBackground.a > 0
+            ? Qt.rgba(terminalBackground.r, terminalBackground.g, terminalBackground.b, 1)
+            : Kirigami.Theme.backgroundColor
+        readonly property color frameText: 0.299 * frameBase.r + 0.587 * frameBase.g + 0.114 * frameBase.b < 0.5
+            ? "#fcfcfc" : "#232629"
         // A preloaded popup can exist before the plugin proxy does.
         onOwnFrameChanged: applyBackgroundSetting()
 
@@ -360,7 +367,7 @@ PlasmoidItem {
 
         // Plasma's own popup background is always hidden, and everything around
         // the terminal (border strips and the tab header) is a rounded,
-        // outlined frame of ours in the theme's background colour: opaque, or
+        // outlined frame of ours in the terminal's background colour: opaque, or
         // at the terminal's opacity with a transparent popup, so the popup
         // reads as one surface. Our own because the terminal is a separate
         // surface with square corners that cannot be clipped: its corner has
@@ -384,9 +391,9 @@ PlasmoidItem {
             // The terminal's own opacity with a transparent popup (opaque until
             // the first session reports), else fully opaque.
             readonly property real frameAlpha: popupRoot.transparent && popupRoot.terminalBackground.a > 0 ? popupRoot.terminalBackground.a : 1
-            readonly property color frameColor: Qt.alpha(Kirigami.Theme.backgroundColor, frameAlpha)
+            readonly property color frameColor: Qt.alpha(popupRoot.frameBase, frameAlpha)
             readonly property color lineColor: Qt.alpha(Kirigami.ColorUtils.linearInterpolation(
-                Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.2), frameAlpha)
+                popupRoot.frameBase, popupRoot.frameText, 0.2), frameAlpha)
 
             Shape {
                 anchors.fill: parent
@@ -559,6 +566,7 @@ PlasmoidItem {
             topPadding: popupRoot.framed ? popupRoot.sideBorder - popupRoot.windowTopPadding : 0
             // frameTint paints this area instead.
             background.opacity: popupRoot.ownFrame ? 0 : 1
+            Kirigami.Theme.textColor: popupRoot.frameText
 
             // TabButton's own contentItem must stay in place (its internals
             // reach into contentItem.label) and it must sit in a TabBar (its
