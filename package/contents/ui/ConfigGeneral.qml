@@ -4,6 +4,7 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
 import org.kde.iconthemes as KIconThemes
+import org.kde.kquickcontrols as KQuickControls
 
 KCM.SimpleKCM {
     id: configRoot
@@ -14,6 +15,15 @@ KCM.SimpleKCM {
     property alias cfg_disableAnimation: disableAnimCheck.checked
     property alias cfg_transparentBackground: transparentBgCheck.checked
     property string cfg_iconName: "utilities-terminal"
+    property string cfg_pinShortcut: "Ctrl+Alt+P"
+
+    // KeySequenceItem holds a QKeySequence; QML converts it to and from its
+    // PortableText string, which is what the config stores.
+    onCfg_pinShortcutChanged: {
+        if (String(pinKeyItem.keySequence) !== cfg_pinShortcut)
+            pinKeyItem.keySequence = cfg_pinShortcut;
+    }
+    Component.onCompleted: pinKeyItem.keySequence = cfg_pinShortcut
 
     Kirigami.FormLayout {
         anchors.left: parent.left
@@ -75,6 +85,12 @@ KCM.SimpleKCM {
         QQC2.CheckBox {
             id: transparentBgCheck
             Kirigami.FormData.label: i18n("Transparent popup (uses Konsole profile opacity)")
+        }
+
+        KQuickControls.KeySequenceItem {
+            id: pinKeyItem
+            Kirigami.FormData.label: i18n("Pin popup shortcut")
+            onKeySequenceModified: configRoot.cfg_pinShortcut = String(keySequence)
         }
     }
 }

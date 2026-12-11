@@ -40,7 +40,10 @@ PlasmoidItem {
     property bool hasAutoStart: false
 
     preferredRepresentation: compactRepresentation
-    hideOnWindowDeactivate: true
+    // Keeps the popup open when it loses focus; toggled by the pin shortcut
+    // typed in a terminal, and kept across close/reopen.
+    property bool pinned: false
+    hideOnWindowDeactivate: !pinned
 
     toolTipMainText: title
     toolTipSubText: {
@@ -392,8 +395,9 @@ PlasmoidItem {
             // the first session reports), else fully opaque.
             readonly property real frameAlpha: popupRoot.transparent && popupRoot.terminalBackground.a > 0 ? popupRoot.terminalBackground.a : 1
             readonly property color frameColor: Qt.alpha(popupRoot.frameBase, frameAlpha)
-            readonly property color lineColor: Qt.alpha(Kirigami.ColorUtils.linearInterpolation(
-                popupRoot.frameBase, popupRoot.frameText, 0.2), frameAlpha)
+            readonly property color lineColor: Qt.alpha(root.pinned ? Kirigami.Theme.highlightColor
+                : Kirigami.ColorUtils.linearInterpolation(
+                    popupRoot.frameBase, popupRoot.frameText, 0.2), frameAlpha)
 
             Shape {
                 anchors.fill: parent
@@ -666,6 +670,8 @@ PlasmoidItem {
                         id: session
                         isActive: root.activeSessionIndex === index
                         translucent: Plasmoid.configuration.transparentBackground
+                        pinShortcut: Plasmoid.configuration.pinShortcut
+                        onPinToggled: root.pinned = !root.pinned
 
                         Binding {
                             target: popupRoot

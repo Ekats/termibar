@@ -67,6 +67,16 @@ void KonsoleItem::setWorkingDirectory(const QString &dir)
     Q_EMIT workingDirectoryChanged();
 }
 
+void KonsoleItem::setPinShortcut(const QString &shortcut)
+{
+    if (m_pinShortcut == shortcut) return;
+    m_pinShortcut = shortcut;
+    // Only single-key sequences are supported; anything longer is ignored.
+    const QKeySequence seq = QKeySequence::fromString(shortcut, QKeySequence::PortableText);
+    m_pinKey = seq.count() == 1 ? seq[0] : QKeyCombination();
+    Q_EMIT pinShortcutChanged();
+}
+
 void KonsoleItem::setTranslucent(bool translucent)
 {
     if (m_translucent == translucent) return;
@@ -468,6 +478,20 @@ bool KonsoleItem::eventFilter(QObject *watched, QEvent *event)
     }
     if (watched == m_termDisplay && event->type() == QEvent::PaletteChange)
         updateBackgroundColor();
+    if (watched == m_termDisplay && m_pinKey.key() != Qt::Key_unknown
+        && (event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress)) {
+        auto *ke = static_cast<QKeyEvent *>(event);
+        constexpr Qt::KeyboardModifiers mask = Qt::ShiftModifier | Qt::ControlModifier
+                                             | Qt::AltModifier | Qt::MetaModifier;
+        if (QKeyCombination(ke->modifiers() & mask, Qt::Key(ke->key())) == m_pinKey) {
+            // Accepting ShortcutOverride keeps global shortcuts away from the
+            // key; swallowing both events keeps it from the terminal program.
+            event->accept();
+            if (event->type() == QEvent::KeyPress && !ke->isAutoRepeat())
+                Q_EMIT pinToggled();
+            return true;
+        }
+    }
     if (watched == m_termDisplay && event->type() == QEvent::FocusOut) {
         auto *fe = static_cast<QFocusEvent *>(event);
         if (fe->reason() != Qt::PopupFocusReason)

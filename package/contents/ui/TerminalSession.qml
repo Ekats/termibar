@@ -19,6 +19,7 @@ Item {
     readonly property int sessionIndex: index
     required property bool isActive
     required property bool translucent
+    property string pinShortcut
 
     // The Konsole profile's background, alpha = its opacity; see KonsoleItem.
     readonly property color backgroundColor: terminalItem.backgroundColor
@@ -26,6 +27,7 @@ Item {
     readonly property bool blur: terminalItem.blur
 
     signal exited
+    signal pinToggled
     signal restartRequested
 
     // 0=Dead, 1=Running, 2=Backgrounded, 3=Exited
@@ -99,8 +101,10 @@ Item {
         command: sessionRoot.command || "/bin/bash"
         workingDirectory: sessionRoot.workingDirectory || ""
         translucent: sessionRoot.translucent
+        pinShortcut: sessionRoot.pinShortcut
 
         onExited: sessionRoot.exited()
+        onPinToggled: sessionRoot.pinToggled()
     }
 
     // --- Exited: exit info + restart ---

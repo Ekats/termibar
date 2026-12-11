@@ -2,6 +2,7 @@
 #include <QQuickItem>
 #include <QPointer>
 #include <QColor>
+#include <QKeyCombination>
 
 namespace KParts { class ReadOnlyPart; }
 class QWidget;
@@ -21,6 +22,9 @@ class KonsoleItem : public QQuickItem {
     // The Konsole colour scheme's Blur setting, which Konsole uses to blur
     // the desktop behind its window. Keeps the last value after the session ends.
     Q_PROPERTY(bool blur READ blur NOTIFY blurChanged)
+    // PortableText key sequence that emits pinToggled() when typed into the
+    // terminal; the key is consumed. Empty disables it.
+    Q_PROPERTY(QString pinShortcut READ pinShortcut WRITE setPinShortcut NOTIFY pinShortcutChanged)
 
 public:
     explicit KonsoleItem(QQuickItem *parent = nullptr);
@@ -39,6 +43,9 @@ public:
 
     bool blur() const { return m_blur; }
 
+    QString pinShortcut() const { return m_pinShortcut; }
+    void setPinShortcut(const QString &shortcut);
+
     Q_INVOKABLE void start();
     Q_INVOKABLE void shutdown();
 
@@ -48,6 +55,8 @@ Q_SIGNALS:
     void translucentChanged();
     void backgroundColorChanged();
     void blurChanged();
+    void pinShortcutChanged();
+    void pinToggled();
     void exited();
 
 protected:
@@ -77,6 +86,8 @@ private:
     bool m_translucent = false;
     QColor m_backgroundColor;
     bool m_blur = false;
+    QString m_pinShortcut;
+    QKeyCombination m_pinKey;
     KParts::ReadOnlyPart *m_part = nullptr;
     QPointer<QWidget> m_partWidget;
     QPointer<QWidget> m_termDisplay;
