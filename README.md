@@ -10,7 +10,7 @@ KDE Plasma 6 plasmoid that pins TUI applications to your panel. Close the popup,
 - Per-tab commands and working directory — run spotify_player, htop, or any TUI
 - Processes survive popup close/open cycles
 - Per-tab autostart with panel (the process starts without opening the popup)
-- Optional transparent popup (settings → "Transparent popup"): the desktop shows through the terminal. Needs a Konsole profile whose color scheme has opacity below 100%. It hides an internal Plasma popup element, so if a Plasma update changes that, it falls back to an opaque popup
+- Optional transparent popup (settings → "Transparent popup"): the desktop shows through the terminal. Needs a Konsole profile whose color scheme has opacity below 100%; the desktop behind is blurred only if that color scheme has Blur enabled, as in Konsole. It hides an internal Plasma popup element, so if a Plasma update changes that, it falls back to an opaque popup
 - The terminal is framed like a normal window: the gap to the popup edge follows the KWin window border size (System Settings → Window Decorations → Border size), live. With a transparent popup the frame keeps rounded corners and the theme colour, at the terminal's opacity
 - Native KDE icon picker in settings
 - Live config updates without restart
@@ -27,13 +27,13 @@ KDE Plasma 6 plasmoid that pins TUI applications to your panel. Close the popup,
 
 ```bash
 # Debian/Ubuntu/KDE Neon
-sudo apt install cmake qt6-base-dev qt6-declarative-dev extra-cmake-modules libkf6parts-dev libkf6config-dev libkf6coreaddons-dev
+sudo apt install cmake qt6-base-dev qt6-declarative-dev extra-cmake-modules libkf6parts-dev libkf6config-dev libkf6coreaddons-dev libkf6windowsystem-dev
 
 # Arch
-sudo pacman -S cmake qt6-base qt6-declarative extra-cmake-modules kparts kconfig kcoreaddons
+sudo pacman -S cmake qt6-base qt6-declarative extra-cmake-modules kparts kconfig kcoreaddons kwindowsystem
 
 # Fedora
-sudo dnf install gcc-c++ cmake qt6-qtbase-devel qt6-qtdeclarative-devel extra-cmake-modules kf6-kparts-devel kf6-kconfig-devel kf6-kcoreaddons-devel
+sudo dnf install gcc-c++ cmake qt6-qtbase-devel qt6-qtdeclarative-devel extra-cmake-modules kf6-kparts-devel kf6-kconfig-devel kf6-kcoreaddons-devel kf6-kwindowsystem-devel
 ```
 
 ## Install

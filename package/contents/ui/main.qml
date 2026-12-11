@@ -6,6 +6,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 import "utils.js" as Utils
 
 PlasmoidItem {
@@ -32,6 +33,8 @@ PlasmoidItem {
     // main.qml cannot import the plugin, so this is a proxy object built in
     // Component.onCompleted; null without the plugin.
     property QtObject decoration: null
+    // Proxy for the plugin's WindowEffects singleton, built the same way.
+    property QtObject windowEffects: null
     // True when any session is configured to autostart; kept current by
     // initSessions/reconcileSessions.
     property bool hasAutoStart: false
@@ -231,6 +234,9 @@ PlasmoidItem {
         decoration = Qt.createQmlObject("import QtQml\nimport org.termibar 1.0\nQtObject {\n"
             + "readonly property int borderSize: DecorationSettings.borderSize\n"
             + "readonly property int bottomBorderSize: DecorationSettings.bottomBorderSize\n}", root, "decoration");
+        windowEffects = Qt.createQmlObject("import QtQml\nimport org.termibar 1.0\nQtObject {\n"
+            + "function apply(window, transparent, blur) { WindowEffects.apply(window, transparent, blur); }\n}",
+            root, "windowEffects");
         // Autostart must not pop the popup open at login; the full
         // representation is preloaded instead (preloadFullRepresentation).
         let first = true;
@@ -344,6 +350,9 @@ PlasmoidItem {
         // Active session's Konsole background (alpha = profile opacity), set by
         // the session delegates.
         property color terminalBackground: "transparent"
+        // Active session's Konsole colour scheme Blur setting, set likewise.
+        property bool terminalBlur: false
+        onTerminalBlurChanged: applyWindowEffects()
 
         // With the popup background hidden, everything around the terminal
         // (border strips and the tab header) is a rounded, outlined frame in
@@ -428,8 +437,45 @@ PlasmoidItem {
             for (let i = 0; i < kids.length; i++) {
                 if (String(kids[i]).indexOf("DialogBackground") !== -1) {
                     kids[i].visible = !Plasmoid.configuration.transparentBackground;
+                    dialogBackground = kids[i];
                     return;
                 }
+            }
+        }
+
+        // The DialogBackground found by applyBackgroundSetting, or null. var:
+        // its maskChanged signal is not known to the type checker.
+        property var dialogBackground: null
+
+        // Plasma sets its own blur and background contrast on the popup window
+        // whenever the DialogBackground's mask changes, which Konsole would
+        // not (it blurs only for a colour scheme with Blur set, and never adds
+        // contrast). So a transparent popup gets Konsole's effects after every
+        // such change; otherwise Plasma's stand.
+        function applyWindowEffects() {
+            let win = popupRoot.Window.window;
+            if (root.windowEffects && win)
+                root.windowEffects.apply(win, Plasmoid.configuration.transparentBackground, popupRoot.terminalBlur);
+        }
+
+        // Makes Plasma set its effects again once the popup is no longer
+        // transparent: flipping the frame's SVG status and back makes the
+        // frame re-announce its mask, and leaves it as it was.
+        function restorePlasmaEffects() {
+            let frame = dialogBackground ? dialogBackground.children[0] : null;
+            if (!frame || frame.status === undefined)
+                return;
+            const status = frame.status;
+            frame.status = status === KSvg.Svg.Normal ? KSvg.Svg.Selected : KSvg.Svg.Normal;
+            frame.status = status;
+        }
+
+        Connections {
+            target: popupRoot.dialogBackground
+            // Deferred: QML handlers run before C++ connections, so Plasma's
+            // own handler has not set its effects yet at this point.
+            function onMaskChanged() {
+                Qt.callLater(popupRoot.applyWindowEffects);
             }
         }
 
@@ -452,11 +498,13 @@ PlasmoidItem {
             applyAnimationSetting();
             applyBackgroundSetting();
             applyPopupSize();
+            applyWindowEffects();
         }
         onWindowChanged: {
             applyAnimationSetting();
             applyBackgroundSetting();
             applyPopupSize();
+            applyWindowEffects();
         }
         onConfiguredWidthChanged: applyPopupSize()
         onConfiguredHeightChanged: applyPopupSize()
@@ -471,6 +519,7 @@ PlasmoidItem {
                 if (visible) {
                     popupRoot.applyBackgroundSetting();
                     popupRoot.applyPopupSize();
+                    popupRoot.applyWindowEffects();
                 }
             }
         }
@@ -479,6 +528,10 @@ PlasmoidItem {
             target: Plasmoid.configuration
             function onTransparentBackgroundChanged() {
                 popupRoot.applyBackgroundSetting();
+                if (Plasmoid.configuration.transparentBackground)
+                    popupRoot.applyWindowEffects();
+                else
+                    popupRoot.restorePlasmaEffects();
             }
         }
 
@@ -597,6 +650,13 @@ PlasmoidItem {
                             property: "terminalBackground"
                             value: session.backgroundColor
                             when: session.isActive && session.backgroundColor.valid
+                            restoreMode: Binding.RestoreNone
+                        }
+                        Binding {
+                            target: popupRoot
+                            property: "terminalBlur"
+                            value: session.blur
+                            when: session.isActive
                             restoreMode: Binding.RestoreNone
                         }
 

@@ -12,7 +12,7 @@ include(KDEInstallDirs)
 set(QT_MAJOR_VERSION 6)
 set(QT_DEFAULT_MAJOR_VERSION 6)
 find_package(Qt6 REQUIRED COMPONENTS Core DBus Quick Widgets)
-find_package(KF6 REQUIRED COMPONENTS Config CoreAddons Parts)
+find_package(KF6 REQUIRED COMPONENTS Config CoreAddons Parts WindowSystem)
 
 qt_policy(SET QTP0001 NEW)
 
@@ -26,6 +26,8 @@ qt_add_qml_module(termibarplugin
         konsoleitem.cpp
         decorationsettings.h
         decorationsettings.cpp
+        windoweffects.h
+        windoweffects.cpp
 )
 
 target_link_libraries(termibarplugin PRIVATE
@@ -36,6 +38,7 @@ target_link_libraries(termibarplugin PRIVATE
     KF6::ConfigCore
     KF6::CoreAddons
     KF6::Parts
+    KF6::WindowSystem
 )
 
 # Standalone test harness

@@ -18,6 +18,9 @@ class KonsoleItem : public QQuickItem {
     // The profile's background colour, alpha = its opacity. Invalid until the
     // first session has started; keeps the last value after the session ends.
     Q_PROPERTY(QColor backgroundColor READ backgroundColor NOTIFY backgroundColorChanged)
+    // The Konsole colour scheme's Blur setting, which Konsole uses to blur
+    // the desktop behind its window. Keeps the last value after the session ends.
+    Q_PROPERTY(bool blur READ blur NOTIFY blurChanged)
 
 public:
     explicit KonsoleItem(QQuickItem *parent = nullptr);
@@ -34,6 +37,8 @@ public:
 
     QColor backgroundColor() const { return m_backgroundColor; }
 
+    bool blur() const { return m_blur; }
+
     Q_INVOKABLE void start();
     Q_INVOKABLE void shutdown();
 
@@ -42,6 +47,7 @@ Q_SIGNALS:
     void workingDirectoryChanged();
     void translucentChanged();
     void backgroundColorChanged();
+    void blurChanged();
     void exited();
 
 protected:
@@ -55,6 +61,7 @@ protected:
 
 private Q_SLOTS:
     void onWindowVisibleChanged(bool visible);
+    void setBlur(bool blur);
 
 private:
     void embedWidget();
@@ -63,11 +70,13 @@ private:
     bool canShowWidget() const;
     void applyTranslucency();
     void updateBackgroundColor();
+    void watchBlurSetting();
 
     QString m_command;
     QString m_workingDir;
     bool m_translucent = false;
     QColor m_backgroundColor;
+    bool m_blur = false;
     KParts::ReadOnlyPart *m_part = nullptr;
     QPointer<QWidget> m_partWidget;
     QPointer<QWidget> m_termDisplay;

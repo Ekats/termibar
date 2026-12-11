@@ -109,6 +109,33 @@ void KonsoleItem::updateBackgroundColor()
     Q_EMIT backgroundColorChanged();
 }
 
+void KonsoleItem::setBlur(bool blur)
+{
+    if (m_blur == blur) return;
+    m_blur = blur;
+    Q_EMIT blurChanged();
+}
+
+void KonsoleItem::watchBlurSetting()
+{
+    // Konsole's ViewManager (a child of the part, not exported) announces the
+    // scheme's Blur on every profile change, but the first announcement comes
+    // from the part's constructor, so the current value is asked for first.
+    // Both are Konsole internals; without them blur stays false.
+    bool blur = false;
+    if (QMetaObject::invokeMethod(m_part, "isBlurEnabled", Q_RETURN_ARG(bool, blur)))
+        setBlur(blur);
+    for (QObject *child : m_part->findChildren<QObject *>()) {
+        const QMetaObject *mo = child->metaObject();
+        const int signal = mo->indexOfSignal("blurSettingChanged(bool)");
+        if (signal < 0) continue;
+        const int slot = metaObject()->indexOfSlot("setBlur(bool)");
+        QObject::connect(child, mo->method(signal), this, metaObject()->method(slot));
+        return;
+    }
+    qWarning() << "Termibar: Konsole's blurSettingChanged signal not found";
+}
+
 void KonsoleItem::start()
 {
     if (m_part) return;
@@ -168,6 +195,8 @@ void KonsoleItem::start()
             termIface->startProgram(shell, {shell, QStringLiteral("-lic"), cmd});
         }
     }
+
+    watchBlurSetting();
 
     // See eventFilter(): the part widget has to be hidden before Qt decides
     // whether the application may quit.

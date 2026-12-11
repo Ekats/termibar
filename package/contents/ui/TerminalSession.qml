@@ -22,6 +22,8 @@ Item {
 
     // The Konsole profile's background, alpha = its opacity; see KonsoleItem.
     readonly property color backgroundColor: terminalItem.backgroundColor
+    // The Konsole colour scheme's Blur setting; see KonsoleItem.
+    readonly property bool blur: terminalItem.blur
 
     signal exited
     signal restartRequested
