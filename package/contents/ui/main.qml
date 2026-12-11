@@ -268,26 +268,20 @@ PlasmoidItem {
 
     onTerminalsConfigChanged: reconcileSessions()
 
-    // First expand has started the startOnOpen autostart terminals.
-    property bool openedOnce: false
+    // A startOnOpen autostart terminal starts the first time its tab is shown.
+    function startActiveIfDeferred() {
+        if (!expanded || activeSessionIndex >= sessionsModel.count)
+            return;
+        let s = sessionsModel.get(activeSessionIndex);
+        if (s.autoStart && s.startOnOpen && s.sessionState === stateDead)
+            setSessionState(activeSessionIndex, stateRunning);
+    }
+
+    onActiveSessionIndexChanged: startActiveIfDeferred()
 
     onExpandedChanged: {
         if (root.expanded) {
-            if (!openedOnce) {
-                openedOnce = true;
-                // Without a non-deferred autostart session, the first deferred
-                // one becomes the active tab.
-                let first = !hasAutoStart;
-                for (let i = 0; i < sessionsModel.count; i++) {
-                    let s = sessionsModel.get(i);
-                    if (s.autoStart && s.startOnOpen && s.sessionState === stateDead) {
-                        setSessionState(i, stateRunning);
-                        if (first)
-                            activeSessionIndex = i;
-                        first = false;
-                    }
-                }
-            }
+            startActiveIfDeferred();
             for (let i = 0; i < sessionsModel.count; i++) {
                 if (sessionsModel.get(i).sessionState === stateBackgrounded) {
                     setSessionState(i, stateRunning);

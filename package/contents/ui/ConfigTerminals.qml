@@ -180,7 +180,7 @@ KCM.SimpleKCM {
                             }
 
                             QQC2.CheckBox {
-                                text: i18n("Wait until the popup is first opened")
+                                text: i18n("Wait until its tab is first shown")
                                 enabled: autoStartBox.checked
                                 checked: modelData.startOnOpen || false
                                 onToggled: {
