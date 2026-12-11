@@ -241,6 +241,16 @@ void KonsoleItem::start()
 
     if (window()) {
         embedWidget();
+    } else {
+        // Konsole sizes the pty only once the widget is laid out. Without a
+        // window that never happens, the pty stays 0x0 and programs such as
+        // btop refuse to start. Lay it out offscreen; embedWidget() takes it
+        // back off before reparenting, so no top-level window is mapped.
+        m_partWidget->setAttribute(Qt::WA_DontShowOnScreen, true);
+        const QSize size = (width() > 0 && height() > 0)
+            ? QSize(int(width()), int(height())) : QSize(800, 500);
+        m_partWidget->resize(size);
+        m_partWidget->show();
     }
 }
 
@@ -268,6 +278,10 @@ void KonsoleItem::embedWidget()
 {
     if (!m_partWidget || !window() || m_embeddedWindow) return;
 
+    if (m_partWidget->testAttribute(Qt::WA_DontShowOnScreen)) {
+        m_partWidget->hide();
+        m_partWidget->setAttribute(Qt::WA_DontShowOnScreen, false);
+    }
     m_partWidget->winId();
     QWindow *widgetWindow = m_partWidget->windowHandle();
     if (!widgetWindow) {
