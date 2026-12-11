@@ -9,7 +9,6 @@
 #include <QJsonObject>
 
 #include <algorithm>
-#include <cmath>
 
 static const QLatin1String kDecorationGroup("org.kde.kdecoration2");
 
@@ -62,12 +61,9 @@ void DecorationSettings::reload()
 
     int side = base * 2; // Normal, also KWin's fallback for unknown names
     int bottom = -1;     // same as side unless set
-    if (size == QLatin1String("None")) {
-        side = 0;
-    } else if (size == QLatin1String("NoSides")) {
-        side = 0;
-        bottom = static_cast<int>(std::round(std::max(4.0, base + 2.5)));
-    } else if (size == QLatin1String("Tiny")) {
+    // The popup always keeps a border, so None and NoSides use Tiny's.
+    if (size == QLatin1String("None") || size == QLatin1String("NoSides")
+        || size == QLatin1String("Tiny")) {
         side = base;
         bottom = std::max(4, base);
     } else if (size == QLatin1String("Large")) {

@@ -12,7 +12,7 @@ class DecorationSettings : public QObject {
     QML_SINGLETON
     // Left, right and top border.
     Q_PROPERTY(int borderSize READ borderSize NOTIFY bordersChanged)
-    // Differs from borderSize for NoSides and Tiny.
+    // Differs from borderSize for Tiny (and None/NoSides, which use Tiny).
     Q_PROPERTY(int bottomBorderSize READ bottomBorderSize NOTIFY bordersChanged)
 
 public:
