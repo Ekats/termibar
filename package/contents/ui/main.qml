@@ -76,7 +76,8 @@ PlasmoidItem {
                 command: typeof termList[i].command === "string" ? termList[i].command : "",
                 workingDirectory: termList[i].workingDirectory || "",
                 icon: termList[i].icon || "utilities-terminal",
-                autoStart: termList[i].autoStart || false
+                autoStart: termList[i].autoStart || false,
+                keepShell: termList[i].keepShell || false
             });
         }
         if (configs.length === 0) {
@@ -86,7 +87,8 @@ PlasmoidItem {
                 command: "/bin/bash",
                 workingDirectory: "",
                 icon: "utilities-terminal",
-                autoStart: false
+                autoStart: false,
+                keepShell: false
             });
         }
         return configs;
@@ -103,6 +105,7 @@ PlasmoidItem {
                 workingDirectory: configs[i].workingDirectory,
                 icon: configs[i].icon,
                 autoStart: configs[i].autoStart,
+                keepShell: configs[i].keepShell,
                 sessionState: stateDead
             });
         }
@@ -160,6 +163,7 @@ PlasmoidItem {
                     workingDirectory: nc.workingDirectory,
                     icon: nc.icon,
                     autoStart: nc.autoStart,
+                    keepShell: nc.keepShell,
                     sessionState: stateDead
                 });
             } else {
@@ -170,6 +174,7 @@ PlasmoidItem {
                 sessionsModel.setProperty(existingIndex, "icon", nc.icon);
                 sessionsModel.setProperty(existingIndex, "workingDirectory", nc.workingDirectory);
                 sessionsModel.setProperty(existingIndex, "autoStart", nc.autoStart);
+                sessionsModel.setProperty(existingIndex, "keepShell", nc.keepShell);
                 if (existingIndex !== j) {
                     sessionsModel.move(existingIndex, j, 1);
                 }

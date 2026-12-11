@@ -67,6 +67,13 @@ void KonsoleItem::setWorkingDirectory(const QString &dir)
     Q_EMIT workingDirectoryChanged();
 }
 
+void KonsoleItem::setKeepShell(bool keep)
+{
+    if (m_keepShell == keep) return;
+    m_keepShell = keep;
+    Q_EMIT keepShellChanged();
+}
+
 void KonsoleItem::setPinShortcut(const QString &shortcut)
 {
     if (m_pinShortcut == shortcut) return;
@@ -196,6 +203,13 @@ void KonsoleItem::start()
             QString quotedDir = dir;
             quotedDir.replace(QLatin1String("'"), QLatin1String("'\\''"));
             cmd = QStringLiteral("cd '%1' && %2").arg(quotedDir, cmd);
+            if (m_keepShell) {
+                // konsolepart deletes itself, scrollback included, when the
+                // program exits; exec a shell in the same pty to keep the output.
+                QString quotedShell = shell;
+                quotedShell.replace(QLatin1String("'"), QLatin1String("'\\''"));
+                cmd += QStringLiteral("; exec '%1' -l").arg(quotedShell);
+            }
             // -i matters: PATH additions for user-installed tools (~/.local/bin,
             // pipx, cargo, nvm) usually live in the interactive rc file (.zshrc,
             // .bashrc), which a non-interactive shell never reads. Without it,

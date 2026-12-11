@@ -12,6 +12,7 @@ Item {
     required property string name
     required property string command
     required property string workingDirectory
+    required property bool keepShell
     required property string icon
     required property int sessionState
 
@@ -100,6 +101,7 @@ Item {
         visible: currentState === 1 || currentState === 2
         command: sessionRoot.command || "/bin/bash"
         workingDirectory: sessionRoot.workingDirectory || ""
+        keepShell: sessionRoot.keepShell
         translucent: sessionRoot.translucent
         pinShortcut: sessionRoot.pinShortcut
 

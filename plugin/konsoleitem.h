@@ -13,6 +13,7 @@ class KonsoleItem : public QQuickItem {
     QML_ELEMENT
     Q_PROPERTY(QString command READ command WRITE setCommand NOTIFY commandChanged)
     Q_PROPERTY(QString workingDirectory READ workingDirectory WRITE setWorkingDirectory NOTIFY workingDirectoryChanged)
+    Q_PROPERTY(bool keepShell READ keepShell WRITE setKeepShell NOTIFY keepShellChanged)
     // Lets the Konsole profile's background opacity through. Off, the terminal
     // is opaque whatever the profile says.
     Q_PROPERTY(bool translucent READ translucent WRITE setTranslucent NOTIFY translucentChanged)
@@ -36,6 +37,9 @@ public:
     QString workingDirectory() const { return m_workingDir; }
     void setWorkingDirectory(const QString &dir);
 
+    bool keepShell() const { return m_keepShell; }
+    void setKeepShell(bool keep);
+
     bool translucent() const { return m_translucent; }
     void setTranslucent(bool translucent);
 
@@ -52,6 +56,7 @@ public:
 Q_SIGNALS:
     void commandChanged();
     void workingDirectoryChanged();
+    void keepShellChanged();
     void translucentChanged();
     void backgroundColorChanged();
     void blurChanged();
@@ -83,6 +88,7 @@ private:
 
     QString m_command;
     QString m_workingDir;
+    bool m_keepShell = false;
     bool m_translucent = false;
     QColor m_backgroundColor;
     bool m_blur = false;

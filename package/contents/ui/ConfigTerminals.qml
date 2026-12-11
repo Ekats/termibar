@@ -23,7 +23,8 @@ KCM.SimpleKCM {
                     command: "/bin/bash",
                     workingDirectory: "",
                     icon: "utilities-terminal",
-                    autoStart: false
+                    autoStart: false,
+                    keepShell: false
                 }
             ];
             saveList();
@@ -175,6 +176,15 @@ KCM.SimpleKCM {
                                     configRoot.saveList();
                                 }
                             }
+
+                            QQC2.CheckBox {
+                                text: i18n("Keep shell open after command exits")
+                                checked: modelData.keepShell || false
+                                onToggled: {
+                                    configRoot.terminalList[index].keepShell = checked;
+                                    configRoot.saveList();
+                                }
+                            }
                         }
 
                         QQC2.ToolButton {
@@ -213,7 +223,8 @@ KCM.SimpleKCM {
                         command: "/bin/bash",
                         workingDirectory: "",
                         icon: "utilities-terminal",
-                        autoStart: false
+                        autoStart: false,
+                        keepShell: false
                     });
                     configRoot.terminalList = list;
                     configRoot.saveList();
