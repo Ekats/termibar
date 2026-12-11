@@ -9,7 +9,7 @@ KDE Plasma 6 plasmoid that pins TUI applications to your panel. Close the popup,
 - Multiple terminal tabs in a single widget
 - Per-tab commands and working directory — run spotify_player, htop, or any TUI
 - Processes survive popup close/open cycles
-- Per-tab autostart with panel (the process starts without opening the popup); optionally keep a shell open after the command exits so its output stays visible
+- Per-tab autostart with panel (the process starts without opening the popup, or optionally waits until the popup is first opened, e.g. for `sudo` prompts); optionally keep a shell open after the command exits so its output stays visible
 - Optional transparent popup (settings → "Transparent popup"): the desktop shows through the terminal. Needs a Konsole profile whose color scheme has opacity below 100%; the desktop behind is blurred only if that color scheme has Blur enabled, as in Konsole. It hides an internal Plasma popup element, so if a Plasma update changes that, it falls back to an opaque popup
 - The terminal is framed like a normal window: the gap to the popup edge follows the KWin window border size (System Settings → Window Decorations → Border size), live. The frame is drawn by the widget itself (rounded top corners, the terminal's background colour, so the terminal's square corners stay inside it), opaque, or at the terminal's opacity with a transparent popup; it replaces Plasma's popup frame, which is hidden for it
 - Pin shortcut (default Ctrl+Alt+P, configurable in settings): typed in a terminal, it keeps the popup open when it loses focus; the frame outline turns the highlight colour while pinned. Press it again to unpin

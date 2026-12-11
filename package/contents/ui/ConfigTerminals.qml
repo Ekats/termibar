@@ -24,6 +24,7 @@ KCM.SimpleKCM {
                     workingDirectory: "",
                     icon: "utilities-terminal",
                     autoStart: false,
+                    startOnOpen: false,
                     keepShell: false
                 }
             ];
@@ -166,6 +167,7 @@ KCM.SimpleKCM {
                             }
 
                             QQC2.CheckBox {
+                                id: autoStartBox
                                 text: i18n("Autostart with panel")
                                 checked: modelData.autoStart || false
                                 // toggled, not checkedChanged: the latter also fires
@@ -173,6 +175,16 @@ KCM.SimpleKCM {
                                 // (and enabling Apply) on page open.
                                 onToggled: {
                                     configRoot.terminalList[index].autoStart = checked;
+                                    configRoot.saveList();
+                                }
+                            }
+
+                            QQC2.CheckBox {
+                                text: i18n("Wait until the popup is first opened")
+                                enabled: autoStartBox.checked
+                                checked: modelData.startOnOpen || false
+                                onToggled: {
+                                    configRoot.terminalList[index].startOnOpen = checked;
                                     configRoot.saveList();
                                 }
                             }
@@ -224,6 +236,7 @@ KCM.SimpleKCM {
                         workingDirectory: "",
                         icon: "utilities-terminal",
                         autoStart: false,
+                        startOnOpen: false,
                         keepShell: false
                     });
                     configRoot.terminalList = list;

@@ -77,6 +77,7 @@ PlasmoidItem {
                 workingDirectory: termList[i].workingDirectory || "",
                 icon: termList[i].icon || "utilities-terminal",
                 autoStart: termList[i].autoStart || false,
+                startOnOpen: termList[i].startOnOpen || false,
                 keepShell: termList[i].keepShell || false
             });
         }
@@ -88,6 +89,7 @@ PlasmoidItem {
                 workingDirectory: "",
                 icon: "utilities-terminal",
                 autoStart: false,
+                startOnOpen: false,
                 keepShell: false
             });
         }
@@ -105,6 +107,7 @@ PlasmoidItem {
                 workingDirectory: configs[i].workingDirectory,
                 icon: configs[i].icon,
                 autoStart: configs[i].autoStart,
+                startOnOpen: configs[i].startOnOpen,
                 keepShell: configs[i].keepShell,
                 sessionState: stateDead
             });
@@ -163,6 +166,7 @@ PlasmoidItem {
                     workingDirectory: nc.workingDirectory,
                     icon: nc.icon,
                     autoStart: nc.autoStart,
+                    startOnOpen: nc.startOnOpen,
                     keepShell: nc.keepShell,
                     sessionState: stateDead
                 });
@@ -174,6 +178,7 @@ PlasmoidItem {
                 sessionsModel.setProperty(existingIndex, "icon", nc.icon);
                 sessionsModel.setProperty(existingIndex, "workingDirectory", nc.workingDirectory);
                 sessionsModel.setProperty(existingIndex, "autoStart", nc.autoStart);
+                sessionsModel.setProperty(existingIndex, "startOnOpen", nc.startOnOpen);
                 sessionsModel.setProperty(existingIndex, "keepShell", nc.keepShell);
                 if (existingIndex !== j) {
                     sessionsModel.move(existingIndex, j, 1);
@@ -208,7 +213,8 @@ PlasmoidItem {
     function updateHasAutoStart() {
         let any = false;
         for (let i = 0; i < sessionsModel.count; i++) {
-            if (sessionsModel.get(i).autoStart) {
+            let s = sessionsModel.get(i);
+            if (s.autoStart && !s.startOnOpen) {
                 any = true;
                 break;
             }
@@ -247,9 +253,11 @@ PlasmoidItem {
             root, "windowEffects");
         // Autostart must not pop the popup open at login; the full
         // representation is preloaded instead (preloadFullRepresentation).
+        // startOnOpen entries wait for the first expand (onExpandedChanged).
         let first = true;
         for (let i = 0; i < sessionsModel.count; i++) {
-            if (sessionsModel.get(i).autoStart) {
+            let s = sessionsModel.get(i);
+            if (s.autoStart && !s.startOnOpen) {
                 setSessionState(i, stateRunning);
                 if (first)
                     activeSessionIndex = i;
@@ -260,8 +268,26 @@ PlasmoidItem {
 
     onTerminalsConfigChanged: reconcileSessions()
 
+    // First expand has started the startOnOpen autostart terminals.
+    property bool openedOnce: false
+
     onExpandedChanged: {
         if (root.expanded) {
+            if (!openedOnce) {
+                openedOnce = true;
+                // Without a non-deferred autostart session, the first deferred
+                // one becomes the active tab.
+                let first = !hasAutoStart;
+                for (let i = 0; i < sessionsModel.count; i++) {
+                    let s = sessionsModel.get(i);
+                    if (s.autoStart && s.startOnOpen && s.sessionState === stateDead) {
+                        setSessionState(i, stateRunning);
+                        if (first)
+                            activeSessionIndex = i;
+                        first = false;
+                    }
+                }
+            }
             for (let i = 0; i < sessionsModel.count; i++) {
                 if (sessionsModel.get(i).sessionState === stateBackgrounded) {
                     setSessionState(i, stateRunning);
