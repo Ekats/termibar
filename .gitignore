@@ -20,6 +20,8 @@ DESIGN.md
 .mco/graph.db-wal
 .mco/graph.db-shm
 .mco/.seed-manifest.json
+.mco/deferred-bugs.md
+.mco/deferred-features.md
 .mco.db
 .mco.db-wal
 .mco.db-shm
