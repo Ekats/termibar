@@ -95,6 +95,13 @@ void KonsoleItem::start()
         return;
     }
 
+    // Konsole's MainWindow does this for its own windows; a KPart host has to
+    // do it itself or the profile's background opacity is flattened. Must
+    // happen before the first winId() so the platform window gets an alpha
+    // channel.
+    m_partWidget->setAttribute(Qt::WA_TranslucentBackground);
+    m_partWidget->setAutoFillBackground(false);
+
     auto *termIface = qobject_cast<TerminalInterface *>(m_part);
     if (termIface) {
         QString dir = m_workingDir;
@@ -190,9 +197,12 @@ void KonsoleItem::embedWidget()
     // Only show if this item is actually visible — a session started while its
     // tab is inactive (e.g. several autostart terminals) must not put its
     // subsurface on top of the active terminal. ItemVisibleHasChanged shows it
-    // when the tab becomes current.
+    // when the tab becomes current. Likewise the host window must be visible:
+    // a preloaded item sits in a hidden popup, and showing the widget then
+    // would map it as a stray top-level window. onWindowVisibleChanged shows
+    // it when the window appears.
     const bool itemVisible = isVisible();
-    if (itemVisible)
+    if (canShowWidget())
         m_partWidget->show();
 
     m_termDisplay = findTerminalDisplay(m_partWidget);
@@ -206,6 +216,11 @@ void KonsoleItem::embedWidget()
     // Konsole's TerminalDisplay starts processing key events.
     if (itemVisible)
         forceActiveFocus(Qt::OtherFocusReason);
+}
+
+bool KonsoleItem::canShowWidget() const
+{
+    return m_embeddedWindow && window() && window()->isVisible() && isVisible();
 }
 
 void KonsoleItem::syncWidgetGeometry()
@@ -265,6 +280,7 @@ void KonsoleItem::itemChange(ItemChange change, const ItemChangeData &value)
         // that would destroy the wl_subsurface relationship.
         if (!m_partWidget) break;
         if (value.boolValue) {
+            if (!canShowWidget()) break;
             m_partWidget->show();
             syncWidgetGeometry();
             forceActiveFocus(Qt::OtherFocusReason);

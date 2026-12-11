@@ -27,6 +27,9 @@ PlasmoidItem {
     property int runningCount: 0
     // Resolved once in Component.onCompleted; see Utils.hasTerminalPlugin.
     property bool pluginAvailable: true
+    // True when any session is configured to autostart; kept current by
+    // initSessions/reconcileSessions.
+    property bool hasAutoStart: false
 
     preferredRepresentation: compactRepresentation
     hideOnWindowDeactivate: true
@@ -94,6 +97,7 @@ PlasmoidItem {
         }
         activeSessionIndex = 0;
         updateRunningCount();
+        updateHasAutoStart();
     }
 
     function reconcileSessions() {
@@ -162,6 +166,7 @@ PlasmoidItem {
         }
 
         updateRunningCount();
+        updateHasAutoStart();
         if (activeSessionIndex >= sessionsModel.count) {
             activeSessionIndex = Math.max(0, sessionsModel.count - 1);
         }
@@ -184,14 +189,29 @@ PlasmoidItem {
         updateRunningCount();
     }
 
-    function launchSession(index) {
-        // Setting the state to Running is what starts the KPart: TerminalSession
-        // reacts to it. The delegate itself is unreachable from here — its
-        // Repeater id lives in the fullRepresentation component scope — and when
-        // the popup does not exist yet, its Component.onCompleted picks the
-        // session up instead.
+    function updateHasAutoStart() {
+        let any = false;
+        for (let i = 0; i < sessionsModel.count; i++) {
+            if (sessionsModel.get(i).autoStart) {
+                any = true;
+                break;
+            }
+        }
+        hasAutoStart = any;
+    }
+
+    // Setting the state to Running is what starts the KPart: TerminalSession
+    // reacts to it. The delegate itself is unreachable from here — its
+    // Repeater id lives in the fullRepresentation component scope — and when
+    // the popup does not exist yet, its Component.onCompleted picks the
+    // session up instead.
+    function startSession(index) {
         setSessionState(index, stateRunning);
         activeSessionIndex = index;
+    }
+
+    function launchSession(index) {
+        startSession(index);
         if (!expanded)
             expanded = true;
     }
@@ -203,9 +223,15 @@ PlasmoidItem {
             console.warn("Termibar: org.termibar plugin not found — run install.sh");
             return;
         }
+        // Autostart must not pop the popup open at login; the full
+        // representation is preloaded instead (preloadFullRepresentation).
+        let first = true;
         for (let i = 0; i < sessionsModel.count; i++) {
             if (sessionsModel.get(i).autoStart) {
-                launchSession(i);
+                setSessionState(i, stateRunning);
+                if (first)
+                    activeSessionIndex = i;
+                first = false;
             }
         }
     }
@@ -298,6 +324,25 @@ PlasmoidItem {
             }
         }
 
+        // Plasma offers no way to turn the popup background off, so hide its
+        // DialogBackground item (an unexported child of the window's contentItem)
+        // to let a translucent terminal show the desktop. Relies on a Plasma
+        // internal: if the item is not found the popup simply stays opaque.
+        // backgroundHints must not be assigned here — that would replace a
+        // binding in Plasma's CompactApplet.qml.
+        function applyBackgroundSetting() {
+            let win = popupRoot.Window.window;
+            if (!win || !win.contentItem)
+                return;
+            let kids = win.contentItem.children;
+            for (let i = 0; i < kids.length; i++) {
+                if (String(kids[i]).indexOf("DialogBackground") !== -1) {
+                    kids[i].visible = !Plasmoid.configuration.transparentBackground;
+                    return;
+                }
+            }
+        }
+
         // AppletPopup writes popupWidth/popupHeight into the applet config on
         // every hide, and once such a size exists its updateSize() returns early
         // and never looks at Layout.preferredWidth/Height again. So the configured
@@ -315,10 +360,12 @@ PlasmoidItem {
         // TerminalSession checks its state once its own bindings are ready.
         Component.onCompleted: {
             applyAnimationSetting();
+            applyBackgroundSetting();
             applyPopupSize();
         }
         onWindowChanged: {
             applyAnimationSetting();
+            applyBackgroundSetting();
             applyPopupSize();
         }
         onConfiguredWidthChanged: applyPopupSize()
@@ -331,8 +378,17 @@ PlasmoidItem {
         Connections {
             target: popupRoot.Window.window
             function onVisibleChanged(visible) {
-                if (visible)
+                if (visible) {
+                    popupRoot.applyBackgroundSetting();
                     popupRoot.applyPopupSize();
+                }
+            }
+        }
+
+        Connections {
+            target: Plasmoid.configuration
+            function onTransparentBackgroundChanged() {
+                popupRoot.applyBackgroundSetting();
             }
         }
 
@@ -486,4 +542,9 @@ PlasmoidItem {
             }
         }
     }
+
+    // Builds the full representation (and so starts autostart sessions) without
+    // opening the popup. Must come after the fullRepresentation assignment:
+    // the setter is a no-op while fullRepresentation is unset.
+    preloadFullRepresentation: root.pluginAvailable && root.hasAutoStart
 }

@@ -46,6 +46,7 @@ private:
     void embedWidget();
     void detachWidget();
     void syncWidgetGeometry();
+    bool canShowWidget() const;
 
     QString m_command;
     QString m_workingDir;

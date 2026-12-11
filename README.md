@@ -9,7 +9,8 @@ KDE Plasma 6 plasmoid that pins TUI applications to your panel. Close the popup,
 - Multiple terminal tabs in a single widget
 - Per-tab commands and working directory — run spotify_player, htop, or any TUI
 - Processes survive popup close/open cycles
-- Per-tab autostart with panel
+- Per-tab autostart with panel (the process starts without opening the popup)
+- Optional transparent popup (settings → "Transparent popup"): the desktop shows through the terminal. Needs a Konsole profile whose color scheme has opacity below 100%. It hides an internal Plasma popup element, so if a Plasma update changes that, it falls back to an opaque popup
 - Native KDE icon picker in settings
 - Live config updates without restart
 
@@ -58,9 +59,7 @@ Same script handles updates.
 
 - Terminal cursor renders hollow (Wayland focus model mismatch — typing works fine)
 - Konsole KPart inherits Konsole's profiles and color schemes — font and colors are configured in Konsole, not here
-- Autostart opens the popup once at login: the KPart can only embed into an existing popup window
 - The popup opens at the size set in settings, so dragging its edge works but is not remembered (Plasma's saved popup size is overridden on every open)
-- With the popup open and a session running, plasmashell ignores a graceful quit (SIGTERM, `killall plasmashell`, logout) — the embedded terminal widget blocks it. Close the popup first, or use `killall -9 plasmashell`
 
 ## License
 

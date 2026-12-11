@@ -12,6 +12,7 @@ KCM.SimpleKCM {
     property alias cfg_terminalRows: rowsSpinbox.value
     property alias cfg_closeOnExit: closeOnExitCheck.checked
     property alias cfg_disableAnimation: disableAnimCheck.checked
+    property alias cfg_transparentBackground: transparentBgCheck.checked
     property string cfg_iconName: "utilities-terminal"
 
     Kirigami.FormLayout {
@@ -69,6 +70,11 @@ KCM.SimpleKCM {
             id: disableAnimCheck
             Kirigami.FormData.label: i18n("Disable popup animation")
             text: i18n("Fix for terminal flicker on open/close")
+        }
+
+        QQC2.CheckBox {
+            id: transparentBgCheck
+            Kirigami.FormData.label: i18n("Transparent popup (uses Konsole profile opacity)")
         }
     }
 }
