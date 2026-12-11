@@ -1,6 +1,7 @@
 #pragma once
 #include <QQuickItem>
 #include <QPointer>
+#include <QColor>
 
 namespace KParts { class ReadOnlyPart; }
 class QWidget;
@@ -11,6 +12,12 @@ class KonsoleItem : public QQuickItem {
     QML_ELEMENT
     Q_PROPERTY(QString command READ command WRITE setCommand NOTIFY commandChanged)
     Q_PROPERTY(QString workingDirectory READ workingDirectory WRITE setWorkingDirectory NOTIFY workingDirectoryChanged)
+    // Lets the Konsole profile's background opacity through. Off, the terminal
+    // is opaque whatever the profile says.
+    Q_PROPERTY(bool translucent READ translucent WRITE setTranslucent NOTIFY translucentChanged)
+    // The profile's background colour, alpha = its opacity. Invalid until the
+    // first session has started; keeps the last value after the session ends.
+    Q_PROPERTY(QColor backgroundColor READ backgroundColor NOTIFY backgroundColorChanged)
 
 public:
     explicit KonsoleItem(QQuickItem *parent = nullptr);
@@ -22,12 +29,19 @@ public:
     QString workingDirectory() const { return m_workingDir; }
     void setWorkingDirectory(const QString &dir);
 
+    bool translucent() const { return m_translucent; }
+    void setTranslucent(bool translucent);
+
+    QColor backgroundColor() const { return m_backgroundColor; }
+
     Q_INVOKABLE void start();
     Q_INVOKABLE void shutdown();
 
 Q_SIGNALS:
     void commandChanged();
     void workingDirectoryChanged();
+    void translucentChanged();
+    void backgroundColorChanged();
     void exited();
 
 protected:
@@ -47,9 +61,13 @@ private:
     void detachWidget();
     void syncWidgetGeometry();
     bool canShowWidget() const;
+    void applyTranslucency();
+    void updateBackgroundColor();
 
     QString m_command;
     QString m_workingDir;
+    bool m_translucent = false;
+    QColor m_backgroundColor;
     KParts::ReadOnlyPart *m_part = nullptr;
     QPointer<QWidget> m_partWidget;
     QPointer<QWidget> m_termDisplay;

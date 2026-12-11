@@ -27,6 +27,10 @@ PlasmoidItem {
     property int runningCount: 0
     // Resolved once in Component.onCompleted; see Utils.hasTerminalPlugin.
     property bool pluginAvailable: true
+    // KWin's window border size (the plugin's DecorationSettings singleton).
+    // main.qml cannot import the plugin, so this is a proxy object built in
+    // Component.onCompleted; null without the plugin.
+    property QtObject decoration: null
     // True when any session is configured to autostart; kept current by
     // initSessions/reconcileSessions.
     property bool hasAutoStart: false
@@ -223,6 +227,9 @@ PlasmoidItem {
             console.warn("Termibar: org.termibar plugin not found — run install.sh");
             return;
         }
+        decoration = Qt.createQmlObject("import QtQml\nimport org.termibar 1.0\nQtObject {\n"
+            + "readonly property int borderSize: DecorationSettings.borderSize\n"
+            + "readonly property int bottomBorderSize: DecorationSettings.bottomBorderSize\n}", root, "decoration");
         // Autostart must not pop the popup open at login; the full
         // representation is preloaded instead (preloadFullRepresentation).
         let first = true;
@@ -315,6 +322,80 @@ PlasmoidItem {
         Layout.minimumWidth: Kirigami.Units.gridUnit * 12
         Layout.minimumHeight: Kirigami.Units.gridUnit * 8
 
+        // The terminal sits KWin's window border size away from the popup
+        // edges, whatever padding the popup itself puts around us, so it is
+        // framed like a normal window. Paddings may go negative.
+        readonly property int windowLeftPadding: Window.window?.leftPadding ?? 0
+        readonly property int windowRightPadding: Window.window?.rightPadding ?? 0
+        readonly property int windowTopPadding: Window.window?.topPadding ?? 0
+        readonly property int windowBottomPadding: Window.window?.bottomPadding ?? 0
+        readonly property int sideBorder: root.decoration ? root.decoration.borderSize : 0
+        readonly property int bottomBorder: root.decoration ? root.decoration.bottomBorderSize : 0
+        readonly property bool framed: root.decoration !== null
+        readonly property bool transparent: Plasmoid.configuration.transparentBackground
+        readonly property bool tinted: transparent && framed
+
+        leftPadding: framed ? sideBorder - windowLeftPadding : 0
+        rightPadding: framed ? sideBorder - windowRightPadding : 0
+        topPadding: framed && !header.visible ? sideBorder - windowTopPadding : 0
+        bottomPadding: framed ? bottomBorder - windowBottomPadding : 0
+
+        // Active session's Konsole background (alpha = profile opacity), set by
+        // the session delegates.
+        property color terminalBackground: "transparent"
+
+        // With the popup background hidden, everything around the terminal
+        // (border strips and the tab header) gets the terminal's own background
+        // so the popup reads as one surface. Never painted under the terminal,
+        // which would blend its translucency twice. The negative insets stretch
+        // the background over the whole popup window.
+        leftInset: -windowLeftPadding
+        rightInset: -windowRightPadding
+        topInset: -windowTopPadding
+        bottomInset: -windowBottomPadding
+        background: Item {
+            id: frameTint
+            visible: popupRoot.tinted
+
+            readonly property real termLeft: popupRoot.windowLeftPadding + popupRoot.contentItem.x
+            readonly property real termTop: popupRoot.windowTopPadding + popupRoot.contentItem.y
+            readonly property real termRight: termLeft + popupRoot.contentItem.width
+            readonly property real termBottom: termTop + popupRoot.contentItem.height
+
+            // Unthemed header colours for the heading's text colour binding.
+            // Must sit in the window's item tree to get a theme at all.
+            Item {
+                id: headerThemeReference
+                Kirigami.Theme.colorSet: Kirigami.Theme.Header
+                Kirigami.Theme.inherit: false
+            }
+
+            Rectangle { // top, including the header
+                color: popupRoot.terminalBackground
+                width: parent.width
+                height: frameTint.termTop
+            }
+            Rectangle {
+                color: popupRoot.terminalBackground
+                y: frameTint.termBottom
+                width: parent.width
+                height: parent.height - frameTint.termBottom
+            }
+            Rectangle {
+                color: popupRoot.terminalBackground
+                y: frameTint.termTop
+                width: frameTint.termLeft
+                height: frameTint.termBottom - frameTint.termTop
+            }
+            Rectangle {
+                color: popupRoot.terminalBackground
+                x: frameTint.termRight
+                y: frameTint.termTop
+                width: parent.width - frameTint.termRight
+                height: frameTint.termBottom - frameTint.termTop
+            }
+        }
+
         function applyAnimationSetting() {
             if (!Plasmoid.configuration.disableAnimation)
                 return;
@@ -395,6 +476,24 @@ PlasmoidItem {
         header: PlasmaExtras.PlasmoidHeading {
             visible: sessionsModel.count > 1
             height: visible ? implicitHeight : 0
+            // The heading's background already reaches the window edges; this
+            // lines the tabs up with the terminal below.
+            leftPadding: popupRoot.framed ? popupRoot.sideBorder - popupRoot.windowLeftPadding : 0
+            rightPadding: popupRoot.framed ? popupRoot.sideBorder - popupRoot.windowRightPadding : 0
+            topPadding: popupRoot.framed ? popupRoot.sideBorder - popupRoot.windowTopPadding : 0
+            // frameTint paints this area instead.
+            background.opacity: popupRoot.tinted ? 0 : 1
+
+            // On frameTint the theme's header text colour may not read, so
+            // follow the tint's lightness. Kirigami does not drop a custom
+            // colour that is later assigned undefined, so the plain header
+            // colour comes from a reference item (see frameTint).
+            Kirigami.Theme.textColor: {
+                if (!popupRoot.tinted)
+                    return headerThemeReference.Kirigami.Theme.textColor;
+                const c = popupRoot.terminalBackground;
+                return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b < 0.5 ? "#fcfcfc" : "#232629";
+            }
 
             // TabButton's own contentItem must stay in place (its internals
             // reach into contentItem.label) and it must sit in a TabBar (its
@@ -491,7 +590,17 @@ PlasmoidItem {
                     model: sessionsModel
 
                     TerminalSession {
+                        id: session
                         isActive: root.activeSessionIndex === index
+                        translucent: Plasmoid.configuration.transparentBackground
+
+                        Binding {
+                            target: popupRoot
+                            property: "terminalBackground"
+                            value: session.backgroundColor
+                            when: session.isActive && session.backgroundColor.valid
+                            restoreMode: Binding.RestoreNone
+                        }
 
                         onExited: {
                             root.setSessionState(sessionIndex, root.stateExited);

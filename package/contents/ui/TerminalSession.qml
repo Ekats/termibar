@@ -18,6 +18,10 @@ Item {
     required property int index
     readonly property int sessionIndex: index
     required property bool isActive
+    required property bool translucent
+
+    // The Konsole profile's background, alpha = its opacity; see KonsoleItem.
+    readonly property color backgroundColor: terminalItem.backgroundColor
 
     signal exited
     signal restartRequested
@@ -92,6 +96,7 @@ Item {
         visible: currentState === 1 || currentState === 2
         command: sessionRoot.command || "/bin/bash"
         workingDirectory: sessionRoot.workingDirectory || ""
+        translucent: sessionRoot.translucent
 
         onExited: sessionRoot.exited()
     }

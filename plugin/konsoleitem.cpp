@@ -67,6 +67,48 @@ void KonsoleItem::setWorkingDirectory(const QString &dir)
     Q_EMIT workingDirectoryChanged();
 }
 
+void KonsoleItem::setTranslucent(bool translucent)
+{
+    if (m_translucent == translucent) return;
+    m_translucent = translucent;
+    Q_EMIT translucentChanged();
+    if (!m_partWidget) return;
+
+    // The alpha channel only changes with a new platform window, so take the
+    // widget out, drop its native window and embed it again. The shell
+    // process belongs to the part and does not notice. Hidden first so that
+    // unparenting the window does not map it as a top-level for a moment.
+    m_partWidget->hide();
+    detachWidget();
+    applyTranslucency();
+    if (QWindow *handle = m_partWidget->windowHandle())
+        handle->destroy();
+    if (window())
+        embedWidget();
+}
+
+void KonsoleItem::applyTranslucency()
+{
+    // Konsole's MainWindow does this for its own windows; a KPart host has to
+    // do it itself or the profile's background opacity is flattened.
+    // Setting WA_TranslucentBackground also sets WA_NoSystemBackground, but
+    // clearing it does not clear that.
+    m_partWidget->setAttribute(Qt::WA_TranslucentBackground, m_translucent);
+    if (!m_translucent)
+        m_partWidget->setAttribute(Qt::WA_NoSystemBackground, false);
+}
+
+void KonsoleItem::updateBackgroundColor()
+{
+    // Konsole's TerminalColor puts the scheme background, with the scheme
+    // opacity as alpha, into the TerminalDisplay's Window role.
+    if (!m_termDisplay) return;
+    const QColor color = m_termDisplay->palette().color(QPalette::Window);
+    if (color == m_backgroundColor) return;
+    m_backgroundColor = color;
+    Q_EMIT backgroundColorChanged();
+}
+
 void KonsoleItem::start()
 {
     if (m_part) return;
@@ -95,12 +137,9 @@ void KonsoleItem::start()
         return;
     }
 
-    // Konsole's MainWindow does this for its own windows; a KPart host has to
-    // do it itself or the profile's background opacity is flattened. Must
-    // happen before the first winId() so the platform window gets an alpha
-    // channel.
-    m_partWidget->setAttribute(Qt::WA_TranslucentBackground);
-    m_partWidget->setAutoFillBackground(false);
+    // Before the first winId(): the alpha channel is fixed when the platform
+    // window is created.
+    applyTranslucency();
 
     auto *termIface = qobject_cast<TerminalInterface *>(m_part);
     if (termIface) {
@@ -208,6 +247,7 @@ void KonsoleItem::embedWidget()
     m_termDisplay = findTerminalDisplay(m_partWidget);
     if (m_termDisplay)
         m_termDisplay->installEventFilter(this);
+    updateBackgroundColor();
 
     syncWidgetGeometry();
 
@@ -397,6 +437,8 @@ bool KonsoleItem::eventFilter(QObject *watched, QEvent *event)
             m_partWidget->hide();
         return false;
     }
+    if (watched == m_termDisplay && event->type() == QEvent::PaletteChange)
+        updateBackgroundColor();
     if (watched == m_termDisplay && event->type() == QEvent::FocusOut) {
         auto *fe = static_cast<QFocusEvent *>(event);
         if (fe->reason() != Qt::PopupFocusReason)

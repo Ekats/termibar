@@ -11,8 +11,8 @@ include(KDEInstallDirs)
 
 set(QT_MAJOR_VERSION 6)
 set(QT_DEFAULT_MAJOR_VERSION 6)
-find_package(Qt6 REQUIRED COMPONENTS Core Quick Widgets)
-find_package(KF6 REQUIRED COMPONENTS Parts)
+find_package(Qt6 REQUIRED COMPONENTS Core DBus Quick Widgets)
+find_package(KF6 REQUIRED COMPONENTS Config CoreAddons Parts)
 
 qt_policy(SET QTP0001 NEW)
 
@@ -24,12 +24,17 @@ qt_add_qml_module(termibarplugin
     SOURCES
         konsoleitem.h
         konsoleitem.cpp
+        decorationsettings.h
+        decorationsettings.cpp
 )
 
 target_link_libraries(termibarplugin PRIVATE
     Qt6::Core
+    Qt6::DBus
     Qt6::Quick
     Qt6::Widgets
+    KF6::ConfigCore
+    KF6::CoreAddons
     KF6::Parts
 )
 
